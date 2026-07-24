@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Browser History Simulator — DSA Demo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b1016;
+  --bg2:#0f151d;
+  --panel:#131b24;
+  --panel2:#101720;
+  --border:#22303c;
+  --border-soft:#1a2530;
+  --text:#e7edf3;
+  --muted:#7c8a98;
+  --muted2:#4f5d6b;
+  --teal:#4fd1c5;
+  --teal-dim:#245952;
+  --amber:#f5a623;
+  --amber-dim:#5c4419;
+  --violet:#a08cff;
+  --violet-dim:#3a3260;
+  --red:#ef5350;
+  --red-dim:#4a2624;
+  --green:#57d38c;
+  --mono:'JetBrains Mono', monospace;
+  --sans:'Inter', sans-serif;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0;
+  background:
+    radial-gradient(circle at 15% 0%, #16202b 0%, transparent 45%),
+    radial-gradient(circle at 100% 100%, #131c26 0%, transparent 40%),
+    var(--bg);
+  color:var(--text);
+  font-family:var(--sans);
+  min-height:100vh;
+  padding:28px 32px 60px;
+}
+.wrap{max-width:1320px;margin:0 auto;}
+
+/* ---------- header ---------- */
+.hero{
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:24px;
+  margin-bottom:26px;
+  padding-bottom:18px;
+  border-bottom:1px solid var(--border-soft);
+}
+.hero h1{
+  font-size:26px;
+  margin:0 0 6px;
+  letter-spacing:-0.01em;
+  font-weight:700;
+}
+.hero .eyebrow{
+  font-family:var(--mono);
+  font-size:11px;
+  letter-spacing:0.14em;
+  color:var(--teal);
+  text-transform:uppercase;
+  margin-bottom:8px;
+  display:block;
+}
+.hero p{margin:0;color:var(--muted);font-size:13.5px;max-width:560px;}
+.hero .badges{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;}
+.pill{
+  font-family:var(--mono);
+  font-size:11px;
+  padding:5px 10px;
+  border-radius:20px;
+  border:1px solid var(--border);
+  color:var(--muted);
+  white-space:nowrap;
+}
+.pill.on-incognito{border-color:var(--violet);color:var(--violet);background:rgba(160,140,255,.08);}
+.pill.on-children{border-color:var(--red);color:var(--red);background:rgba(239,83,80,.08);}
+
+/* ---------- browser shell ---------- */
+.browser-shell{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:14px;
+  overflow:hidden;
+  box-shadow:0 20px 50px -20px rgba(0,0,0,.6);
+  margin-bottom:22px;
+}
+.tabbar{
+  display:flex;
+  gap:2px;
+  padding:10px 10px 0;
+  background:var(--bg2);
+  overflow-x:auto;
+}
+.tab{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:9px 10px 9px 14px;
+  border-radius:9px 9px 0 0;
+  background:var(--panel2);
+  color:var(--muted);
+  font-size:12.5px;
+  cursor:pointer;
+  border:1px solid transparent;
+  border-bottom:none;
+  white-space:nowrap;
+  position:relative;
+  top:1px;
+}
+.tab.active{
+  background:var(--panel);
+  color:var(--text);
+  border-color:var(--border);
+}
+.tab .dot{width:6px;height:6px;border-radius:50%;background:var(--muted2);flex-shrink:0;}
+.tab.active .dot{background:var(--teal);}
+.tab.incog .dot{background:var(--violet);}
+.tab .close{
+  color:var(--muted2);
+  font-size:14px;
+  line-height:1;
+  padding:2px 4px;
+  border-radius:4px;
+}
+.tab .close:hover{color:var(--red);background:rgba(239,83,80,.1);}
+.tab-new{
+  display:flex;align-items:center;justify-content:center;
+  width:30px;height:30px;margin:auto 0 0 4px;
+  border-radius:8px;color:var(--muted);cursor:pointer;font-size:16px;
+  border:1px dashed var(--border);
+}
+.tab-new:hover{color:var(--teal);border-color:var(--teal);}
+
+.addressbar{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:10px 14px;
+  background:var(--panel);
+  border-bottom:1px solid var(--border-soft);
+}
+.icon-btn{
+  width:30px;height:30px;
+  border-radius:8px;
+  border:1px solid var(--border);
+  background:var(--panel2);
+  color:var(--muted);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;
+  font-size:13px;
+  flex-shrink:0;
+}
+.icon-btn:hover:not(:disabled){color:var(--teal);border-color:var(--teal);}
+.icon-btn:disabled{opacity:.3;cursor:not-allowed;}
+.url-field{
+  flex:1;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  background:var(--panel2);
+  border:1px solid var(--border);
+  border-radius:20px;
+  padding:6px 6px 6px 14px;
+}
+.url-field .lock{color:var(--muted2);font-size:11px;}
+.url-field input{
+  flex:1;
+  background:none;
+  border:none;
+  outline:none;
+  color:var(--text);
+  font-family:var(--mono);
+  font-size:12.5px;
+}
+.url-field input::placeholder{color:var(--muted2);}
+.go-btn{
+  background:var(--teal-dim);
+  color:var(--teal);
+  border:1px solid var(--teal);
+  border-radius:16px;
+  padding:6px 14px;
+  font-size:12px;
+  font-family:var(--mono);
+  cursor:pointer;
+  flex-shrink:0;
+}
+.go-btn:hover{background:var(--teal);color:#04201d;}
+.mode-flags{display:flex;gap:6px;flex-shrink:0;}
+
+.viewport{
+  min-height:190px;
+  background:
+    repeating-linear-gradient(135deg, #0d141b 0 2px, #0f171f 2px 40px);
+  padding:26px 30px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+}
+.viewport .page-title{font-size:20px;font-weight:700;margin:0 0 6px;}
+.viewport .page-title .icon{margin-right:8px;}
+.viewport .page-meta{font-family:var(--mono);font-size:12px;color:var(--muted);}
+.viewport .page-note{margin-top:14px;font-size:12.5px;color:var(--muted);max-width:480px;line-height:1.5;}
+
+/* ---------- engine room ---------- */
+.section-label{
+  font-family:var(--mono);
+  font-size:11px;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:var(--muted);
+  margin:32px 0 12px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.section-label::after{content:"";flex:1;height:1px;background:var(--border-soft);}
+
+.engine-grid{
+  display:grid;
+  grid-template-columns:1.6fr 1fr 1fr;
+  gap:16px;
+}
+.panel{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:16px 18px;
+}
+.panel h3{
+  margin:0 0 4px;
+  font-size:13px;
+  font-weight:600;
+}
+.panel .sub{font-size:11px;color:var(--muted2);font-family:var(--mono);margin-bottom:14px;display:block;}
+
+.track{
+  display:flex;
+  align-items:center;
+  gap:0;
+  overflow-x:auto;
+  padding:6px 2px 10px;
+  min-height:56px;
+}
+.node{
+  font-family:var(--mono);
+  font-size:11.5px;
+  padding:8px 12px;
+  border-radius:8px;
+  background:var(--panel2);
+  border:1px solid var(--border);
+  color:var(--muted);
+  white-space:nowrap;
+  flex-shrink:0;
+  position:relative;
+}
+.node.current{
+  border-color:var(--teal);
+  color:var(--teal);
+  box-shadow:0 0 0 3px rgba(79,209,197,.12);
+}
+.node.home::before{content:"⌂ ";}
+.arrow{color:var(--muted2);margin:0 6px;font-size:13px;flex-shrink:0;}
+.empty-hint{font-size:12px;color:var(--muted2);font-style:italic;padding:8px 0;}
+
+.lru-node{
+  font-family:var(--mono);
+  font-size:11.5px;
+  padding:8px 12px;
+  border-radius:20px;
+  background:var(--panel2);
+  border:1px solid var(--border);
+  color:var(--muted);
+  white-space:nowrap;
+  flex-shrink:0;
+}
+.lru-node.mru{border-color:var(--amber);color:var(--amber);}
+.lru-tags{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--muted2);margin-top:-4px;margin-bottom:6px;}
+
+.stack-track{display:flex;flex-direction:column-reverse;gap:6px;min-height:56px;justify-content:flex-end;}
+.stack-node{
+  font-family:var(--mono);
+  font-size:11.5px;
+  padding:7px 12px;
+  border-radius:8px;
+  background:var(--panel2);
+  border:1px solid var(--border);
+  color:var(--muted);
+}
+.stack-node.top{border-color:var(--amber);color:var(--amber);}
+.reopen-btn{
+  margin-top:10px;
+  width:100%;
+  background:var(--amber-dim);
+  color:var(--amber);
+  border:1px solid var(--amber);
+  border-radius:8px;
+  padding:8px;
+  font-family:var(--mono);
+  font-size:11.5px;
+  cursor:pointer;
+}
+.reopen-btn:hover{background:var(--amber);color:#2c1c02;}
+.reopen-btn:disabled{opacity:.3;cursor:not-allowed;background:var(--panel2);color:var(--muted2);border-color:var(--border);}
+
+.incognito-note{
+  font-size:12px;color:var(--violet);background:rgba(160,140,255,.08);
+  border:1px dashed var(--violet);border-radius:8px;padding:10px 12px;
+}
+
+/* ---------- controls ---------- */
+.control-grid{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:16px;
+}
+.field-row{display:flex;gap:6px;margin-bottom:10px;}
+.field-row input{
+  flex:1;min-width:0;
+  background:var(--panel2);
+  border:1px solid var(--border);
+  border-radius:7px;
+  padding:7px 9px;
+  color:var(--text);
+  font-family:var(--mono);
+  font-size:11.5px;
+  outline:none;
+}
+.field-row input:focus{border-color:var(--teal);}
+.inline-status{
+  font-family:var(--mono);font-size:11px;
+  padding:6px 9px;border-radius:6px;margin:-2px 0 10px;
+  min-height:14px;
+}
+.inline-status.success{color:var(--green);background:rgba(87,211,140,.08);}
+.inline-status.error{color:var(--red);background:rgba(239,83,80,.08);}
+.inline-status.empty{padding:0;}
+.btn{
+  background:var(--panel2);
+  border:1px solid var(--border);
+  color:var(--text);
+  border-radius:7px;
+  padding:7px 12px;
+  font-size:11.5px;
+  font-family:var(--mono);
+  cursor:pointer;
+  white-space:nowrap;
+}
+.btn:hover{border-color:var(--teal);color:var(--teal);}
+.btn.danger:hover{border-color:var(--red);color:var(--red);}
+.btn.block{width:100%;margin-bottom:8px;}
+.btn.active-state{border-color:var(--violet);color:var(--violet);background:rgba(160,140,255,.08);}
+.btn.active-state.children{border-color:var(--red);color:var(--red);background:rgba(239,83,80,.08);}
+
+.tabs-list{display:flex;flex-direction:column;gap:6px;margin-bottom:10px;max-height:150px;overflow-y:auto;}
+.tabs-list .row{
+  display:flex;align-items:center;justify-content:space-between;
+  font-family:var(--mono);font-size:11.5px;
+  background:var(--panel2);border:1px solid var(--border);border-radius:7px;
+  padding:6px 10px;cursor:pointer;color:var(--muted);
+}
+.tabs-list .row.active{border-color:var(--teal);color:var(--teal);}
+.tabs-list .row .x{color:var(--muted2);}
+.tabs-list .row .x:hover{color:var(--red);}
+
+.blocked-list{display:flex;flex-direction:column;gap:5px;margin:8px 0;max-height:100px;overflow-y:auto;}
+.blocked-list .row{
+  display:flex;justify-content:space-between;align-items:center;
+  font-family:var(--mono);font-size:11px;color:var(--red);
+  background:rgba(239,83,80,.06);border:1px solid var(--red-dim);border-radius:6px;padding:5px 9px;
+}
+.blocked-list .row span.x{cursor:pointer;color:var(--muted2);}
+.blocked-list .row span.x:hover{color:var(--red);}
+
+.hist-list{max-height:150px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;}
+.hist-list .row{
+  font-family:var(--mono);font-size:11px;color:var(--muted);
+  background:var(--panel2);border:1px solid var(--border-soft);border-radius:6px;padding:5px 9px;
+}
+
+/* ---------- log ---------- */
+.log-panel{margin-top:16px;}
+.log-list{max-height:150px;overflow-y:auto;display:flex;flex-direction:column-reverse;gap:5px;}
+.log-row{
+  font-family:var(--mono);font-size:11px;
+  padding:6px 10px;border-radius:6px;
+  border:1px solid var(--border-soft);
+  color:var(--muted);
+  display:flex;gap:8px;
+}
+.log-row .t{color:var(--muted2);flex-shrink:0;}
+.log-row.success{color:var(--green);border-color:rgba(87,211,140,.25);}
+.log-row.error{color:var(--red);border-color:rgba(239,83,80,.25);}
+.log-row.info{color:var(--teal);border-color:rgba(79,209,197,.25);}
+.log-row.mode{color:var(--violet);border-color:rgba(160,140,255,.25);}
+
+::-webkit-scrollbar{height:6px;width:6px;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+
+@media (max-width:1000px){
+  .engine-grid{grid-template-columns:1fr;}
+  .control-grid{grid-template-columns:1fr 1fr;}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <div>
+      <span class="eyebrow">Cấu trúc dữ liệu &amp; Giải thuật — Demo</span>
+      <h1>Browser History Simulator</h1>
+      <p>Mô phỏng trực tiếp logic từ code Python: Doubly Linked List (lịch sử), Stack (reopen), LRU Cache, quản lý nhiều Tab, Incognito &amp; Children Mode.</p>
+    </div>
+    <div class="badges" id="modeBadgesHeader"></div>
+  </div>
+
+  <!-- BROWSER MOCKUP -->
+  <div class="browser-shell">
+    <div class="tabbar" id="tabbar"></div>
+    <div class="addressbar">
+      <button class="icon-btn" id="btnBack" title="Back">◀</button>
+      <button class="icon-btn" id="btnFwd" title="Forward">▶</button>
+      <button class="icon-btn" id="btnHome" title="Homepage">⌂</button>
+      <div class="url-field">
+        <span class="lock">🔒</span>
+        <input id="urlInput" placeholder="Nhập URL rồi nhấn Enter hoặc Go…">
+      </div>
+      <button class="go-btn" id="btnVisit">Visit</button>
+      <div class="mode-flags" id="modeFlags"></div>
+    </div>
+    <div class="viewport" id="viewport"></div>
+  </div>
+
+  <!-- ENGINE ROOM: live data structure visualization -->
+  <div class="section-label">Engine room — trạng thái cấu trúc dữ liệu (tab hiện tại)</div>
+  <div class="engine-grid">
+    <div class="panel">
+      <h3>Lịch sử duyệt — Doubly Linked List</h3>
+      <span class="sub">head → … → tail · nút sáng = current</span>
+      <div class="track" id="dllTrack"></div>
+    </div>
+    <div class="panel">
+      <h3>LRU Cache</h3>
+      <span class="sub">capacity = 5</span>
+      <div class="lru-tags"><span>MRU</span><span>LRU</span></div>
+      <div class="track" id="lruTrack"></div>
+    </div>
+    <div class="panel">
+      <h3>Trang đã xoá — Stack</h3>
+      <span class="sub">push khi xoá · pop khi reopen</span>
+      <div class="stack-track" id="stackTrack"></div>
+      <button class="reopen-btn" id="btnReopen">↩ Reopen trang cuối cùng</button>
+    </div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="section-label">Bảng điều khiển</div>
+  <div class="control-grid">
+
+    <div class="panel">
+      <h3>Quản lý trang</h3>
+      <span class="sub">xoá theo vị trí / xoá toàn bộ</span>
+      <div class="field-row">
+        <input id="deletePos" type="number" min="1" placeholder="Vị trí (1, 2, 3…)">
+        <button class="btn danger" id="btnDeletePos">Xoá</button>
+      </div>
+      <div class="inline-status empty" id="deleteStatus"></div>
+      <button class="btn block danger" id="btnDeleteAll">Xoá toàn bộ lịch sử</button>
+    </div>
+
+    <div class="panel">
+      <h3>Tabs</h3>
+      <span class="sub" id="tabsCountSub">1 tab đang mở</span>
+      <div class="tabs-list" id="tabsList"></div>
+      <button class="btn block" id="btnNewTab">+ Mở tab mới</button>
+    </div>
+
+    <div class="panel">
+      <h3>Chế độ đặc biệt</h3>
+      <span class="sub">incognito · children mode</span>
+      <button class="btn block" id="btnIncognito">Bật Incognito Mode</button>
+      <button class="btn block" id="btnChildren">Bật Children Mode</button>
+      <div id="childrenManage" style="display:none;">
+        <div class="field-row">
+          <input id="blockedUrl" placeholder="URL cần chặn">
+          <button class="btn" id="btnAddBlocked">Chặn</button>
+        </div>
+        <div class="blocked-list" id="blockedList"></div>
+        <div class="field-row">
+          <input id="oldPass" type="password" placeholder="Mật khẩu cũ">
+          <input id="newPass" type="password" placeholder="Mật khẩu mới">
+        </div>
+        <button class="btn block" id="btnChangePass">Đổi mật khẩu (mặc định 1234)</button>
+        <div class="field-row">
+          <input id="offPass" type="password" placeholder="Mật khẩu để TẮT children mode">
+          <button class="btn" id="btnTurnOffChildren">Tắt</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Toàn bộ lịch sử — mọi tab</h3>
+      <span class="sub">mới nhất → cũ nhất</span>
+      <div class="hist-list" id="globalHistory"></div>
+    </div>
+  </div>
+
+  <div class="panel log-panel">
+    <h3>System Log</h3>
+    <span class="sub">phản hồi trực tiếp từ các hàm — giống hệt giá trị trả về trong code Python</span>
+    <div class="log-list" id="logList"></div>
+  </div>
+
+</div>
+
+<script>
+/* ============================================================
+   1) DATA STRUCTURES — dịch 1:1 từ Node.py / DoublyLinkedList.py
+      Stack.py / LRUNode.py / LRU.py
+   ============================================================ */
+class DLLNode{
+  constructor(url){ this.url=url; this.next=null; this.prev=null; }
+}
+class DoublyLinkedList{
+  constructor(){ this.head=null; this.tail=null; }
+  isEmpty(){ return this.head===null && this.tail===null; }
+  addLast(url){
+    const node=new DLLNode(url);
+    if(this.isEmpty()){ this.head=node; this.tail=node; }
+    else{ this.tail.next=node; node.prev=this.tail; this.tail=node; }
+    return node;
+  }
+  remove(node){
+    if(!node) return;
+    if(node===this.head && node===this.tail){ this.head=null; this.tail=null; }
+    else if(node===this.head){ this.head=node.next; this.head.prev=null; }
+    else if(node===this.tail){ this.tail=node.prev; this.tail.next=null; }
+    else{ node.prev.next=node.next; node.next.prev=node.prev; }
+    node.prev=null; node.next=null;
+  }
+}
+
+class Stack{
+  constructor(){ this.items=[]; }
+  isEmpty(){ return this.items.length===0; }
+  push(x){ this.items.push(x); }
+  pop(){ return this.isEmpty() ? null : this.items.pop(); }
+  peek(){ return this.isEmpty() ? null : this.items[this.items.length-1]; }
+  clear(){ this.items=[]; }
+  size(){ return this.items.length; }
+}
+
+class LRUNode{
+  constructor(url){ this.url=url; this.prev=null; this.next=null; }
+}
+class LRUCache{
+  constructor(capacity){ this.capacity=capacity; this.map=new Map(); this.head=null; this.tail=null; }
+  isEmpty(){ return this.head===null && this.tail===null; }
+  addFront(node){
+    if(this.isEmpty()){ this.head=node; this.tail=node; }
+    else{ node.next=this.head; this.head.prev=node; this.head=node; }
+  }
+  removeNode(node){
+    if(node===this.head && node===this.tail){ this.head=null; this.tail=null; }
+    else if(node===this.head){ this.head=node.next; this.head.prev=null; }
+    else if(node===this.tail){ this.tail=node.prev; this.tail.next=null; }
+    else{ node.prev.next=node.next; node.next.prev=node.prev; }
+    node.prev=null; node.next=null;
+  }
+  remove(url){
+    if(this.map.has(url)){ const node=this.map.get(url); this.removeNode(node); this.map.delete(url); }
+  }
+  moveToFront(node){
+    if(node===this.head) return;
+    this.removeNode(node); this.addFront(node);
+  }
+  put(url){
+    if(this.map.has(url)){ this.moveToFront(this.map.get(url)); }
+    else{
+      const node=new LRUNode(url);
+      this.addFront(node);
+      this.map.set(url,node);
+      if(this.map.size>this.capacity){
+        const lru=this.tail;
+        this.removeNode(lru);
+        this.map.delete(lru.url);
+      }
+    }
+  }
+  clear(){ this.head=null; this.tail=null; this.map.clear(); }
+}
+
+/* ============================================================
+   2) BrowserHistory.py  →  JS  (logic giữ nguyên 100%)
+   ============================================================ */
+class BrowserHistory{
+  constructor(cacheCapacity=5){
+    this.dll=new DoublyLinkedList();
+    this.stack=new Stack();
+    this.cache=new LRUCache(cacheCapacity);
+    this.current=null;
+    this.homepageUrl="homepage";
+    this.incognitoMode=false;
+    this.incognitoCurrent=null;
+    this.incognitoMemory=[];
+    this.incognitoIndex=-1;
+    this.childrenMode=false;
+    this.childrenPassword="1234";
+    this.blockedList=[];
+    this.visit(this.homepageUrl);
+  }
+  goHomepage(){
+    if(this.incognitoMode) return "Homepage is unavailable in Incognito Mode";
+    let cur=this.dll.head;
+    while(cur){
+      if(cur.url===this.homepageUrl){ this.current=cur; this.cache.put(cur.url); return `Current Page: ${cur.url}`; }
+      cur=cur.next;
+    }
+    return "Homepage not found";
+  }
+  isBlockedWebsite(url){
+    const u=url.toLowerCase();
+    for(const b of this.blockedList){ if(u.includes(b.toLowerCase())) return true; }
+    return false;
+  }
+  visit(newUrl){
+    if(this.childrenMode && this.isBlockedWebsite(newUrl)) return "This website is blocked in Children Mode";
+    if(this.incognitoMode){
+      if(this.incognitoIndex < this.incognitoMemory.length-1){
+        this.incognitoMemory = this.incognitoMemory.slice(0,this.incognitoIndex+1);
+      }
+      this.incognitoMemory.push(newUrl);
+      this.incognitoIndex++;
+      this.incognitoCurrent=this.incognitoMemory[this.incognitoIndex];
+      return `Incognito visit: ${newUrl} was saved in incognito memory`;
+    }
+    if(this.current!==null && this.current.next!==null){
+      this.current.next=null;
+      this.dll.tail=this.current;
+    }
+    const newNode=this.dll.addLast(newUrl);
+    this.current=newNode;
+    this.cache.put(newUrl);
+    return "Page visited successfully";
+  }
+  deleteAll(){
+    this.dll.head=null; this.dll.tail=null; this.current=null;
+    this.cache.clear(); this.stack.clear();
+    if(this.incognitoMode) return;
+    const newNode=this.dll.addLast(this.homepageUrl);
+    this.current=newNode;
+    this.cache.put(this.homepageUrl);
+  }
+  reopen(){
+    if(this.incognitoMode) return "Reopen is disabled in Incognito Mode";
+    if(this.stack.isEmpty()) return "No page to reopen";
+    const url=this.stack.pop();
+    const result=this.visit(url);
+    if(result==="This website is blocked in Children Mode"){ this.stack.push(url); return result; }
+    return "Page reopened";
+  }
+  back(){
+    if(this.incognitoMode){
+      if(this.incognitoIndex<=0) return "No previous page";
+      this.incognitoIndex--;
+      this.incognitoCurrent=this.incognitoMemory[this.incognitoIndex];
+      return `Incognito Page: ${this.incognitoCurrent}`;
+    }
+    if(this.current===null) return "No page available";
+    if(this.current.prev===null) return "No previous page";
+    this.current=this.current.prev;
+    this.cache.put(this.current.url);
+    return `Current Page: ${this.current.url}`;
+  }
+  deletePage(position){
+    if(this.dll.isEmpty()) return "No browsing history";
+    if(position<=0) return "Invalid position";
+    let target=this.dll.head, index=1;
+    while(target!==null && index<position){ target=target.next; index++; }
+    if(target===null) return "Page not found";
+    if(target.url===this.homepageUrl) return "Homepage cannot be deleted";
+    const deletedUrl=target.url;
+    let newCurrent=this.current;
+    if(target===this.current){
+      newCurrent = target.prev!==null ? target.prev : target.next;
+    }
+    this.dll.remove(target);
+    this.current=newCurrent;
+    this.cache.remove(deletedUrl);
+    this.stack.push(deletedUrl);
+    return "Page removed";
+  }
+  forward(){
+    if(this.incognitoMode){
+      if(this.incognitoIndex>=this.incognitoMemory.length-1) return "No forward page";
+      this.incognitoIndex++;
+      this.incognitoCurrent=this.incognitoMemory[this.incognitoIndex];
+      return `Incognito Page: ${this.incognitoCurrent}`;
+    }
+    if(this.current===null) return "No page available";
+    if(this.current.next===null) return "No forward page";
+    this.current=this.current.next;
+    this.cache.put(this.current.url);
+    return `Current Page: ${this.current.url}`;
+  }
+  toggleIncognitoMode(){
+    if(this.childrenMode) return "Cannot turn on Incognito Mode while Children Mode is ON";
+    this.incognitoMode=!this.incognitoMode;
+    this.incognitoMemory=[]; this.incognitoIndex=-1; this.incognitoCurrent=null;
+    return this.incognitoMode ? "Incognito Mode is ON" : "Incognito Mode is OFF. Incognito memory has been cleared";
+  }
+  turnOnChildrenMode(){
+    if(this.childrenMode) return "Children Mode is already ON";
+    if(this.incognitoMode) return "Cannot turn on Children Mode while Incognito Mode is ON";
+    this.childrenMode=true;
+    return "Children Mode is ON";
+  }
+  turnOffChildrenMode(password){
+    if(!this.childrenMode) return "Children Mode is already OFF";
+    if(password===this.childrenPassword){ this.childrenMode=false; return "Children Mode is OFF"; }
+    return "Wrong password";
+  }
+  addBlockedWebsite(url){ this.blockedList.push(url); return "Website added to blocked list"; }
+  removeBlockedWebsite(position){
+    if(position<=0 || position>this.blockedList.length) return "Invalid position";
+    const removed=this.blockedList.splice(position-1,1)[0];
+    return `Removed: ${removed}`;
+  }
+  changeChildrenPassword(oldPass,newPass){
+    if(oldPass!==this.childrenPassword) return "Wrong password";
+    this.childrenPassword=newPass;
+    return "Password changed successfully";
+  }
+}
+
+/* ============================================================
+   3) TabManager.py / BrowserTab.py  →  JS
+   ============================================================ */
+class TabManager{
+  constructor(){
+    this.tabs=[];
+    this.currentTabIndex=0;
+    this.allVisitHistory=[];
+    this.tabs.push({ name:"Tab 1", browser:new BrowserHistory() });
+  }
+  renumberTabs(){
+    this.tabs.forEach((t,i)=>{ t.name=`Tab ${i+1}`; });
+  }
+  getCurrentTab(){ return this.tabs[this.currentTabIndex]; }
+  getCurrentBrowser(){ return this.getCurrentTab().browser; }
+  openNewTab(){
+    this.tabs.push({ name:'', browser:new BrowserHistory() });
+    this.currentTabIndex=this.tabs.length-1;
+    this.renumberTabs();
+    return `${this.tabs[this.currentTabIndex].name} opened`;
+  }
+  switchTab(position){
+    if(position<=0 || position>this.tabs.length) return "Invalid tab number";
+    this.currentTabIndex=position-1;
+    return `Switched to ${this.tabs[this.currentTabIndex].name}`;
+  }
+  visitCurrentTab(url){
+    const browser=this.getCurrentBrowser();
+    const message=browser.visit(url);
+    if(message==="Page visited successfully"){
+      this.allVisitHistory.unshift(url);
+    }
+    return message;
+  }
+  goHomepageCurrentTab(){ return this.getCurrentBrowser().goHomepage(); }
+  closeTab(position){
+    if(this.tabs.length===1) return "Cannot close the last tab";
+    if(position<=0 || position>this.tabs.length) return "Invalid tab number";
+    const closed=this.tabs.splice(position-1,1)[0];
+    if(this.currentTabIndex===position-1){
+      if(this.currentTabIndex>=this.tabs.length) this.currentTabIndex=this.tabs.length-1;
+    } else if(this.currentTabIndex>position-1){
+      this.currentTabIndex--;
+    }
+    this.renumberTabs();
+    return `${closed.name} closed`;
+  }
+}
+
+/* ============================================================
+   4) UI WIRING
+   ============================================================ */
+const tabManager=new TabManager();
+
+function log(message, type="info"){
+  const list=document.getElementById('logList');
+  const row=document.createElement('div');
+  row.className=`log-row ${type}`;
+  const time=new Date().toLocaleTimeString('vi-VN',{hour12:false});
+  row.innerHTML=`<span class="t">${time}</span><span>${escapeHtml(message)}</span>`;
+  list.appendChild(row);
+  list.scrollTop=list.scrollHeight;
+}
+function classifyMessage(msg){
+  if(msg==null) return "info";
+  const m=String(msg);
+  if(/blocked|wrong|invalid|cannot|no page|no previous|no forward|not found|already/i.test(m)) return "error";
+  if(/incognito/i.test(m)) return "mode";
+  if(/successfully|opened|switched|closed|reopened|removed|on$|off\.|is on|is off/i.test(m)) return "success";
+  return "info";
+}
+function logResult(msg){ log(msg, classifyMessage(msg)); return msg; }
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function render(){
+  const tab=tabManager.getCurrentTab();
+  const browser=tab.browser;
+
+  /* --- tabs bar --- */
+  const tabbar=document.getElementById('tabbar');
+  tabbar.innerHTML='';
+  tabManager.tabs.forEach((t,i)=>{
+    const el=document.createElement('div');
+    el.className='tab'+(i===tabManager.currentTabIndex?' active':'')+(t.browser.incognitoMode?' incog':'');
+    el.innerHTML=`<span class="dot"></span><span>${escapeHtml(t.name)}${t.browser.incognitoMode?' 🕶':''}${t.browser.childrenMode?' 🔒':''}</span><span class="close" data-i="${i}">×</span>`;
+    el.addEventListener('click',(e)=>{
+      if(e.target.classList.contains('close')) return;
+      logResult(tabManager.switchTab(i+1));
+      render();
+    });
+    el.querySelector('.close').addEventListener('click',(e)=>{
+      e.stopPropagation();
+      logResult(tabManager.closeTab(i+1));
+      render();
+    });
+    tabbar.appendChild(el);
+  });
+  const newTabBtn=document.createElement('div');
+  newTabBtn.className='tab-new';
+  newTabBtn.textContent='+';
+  newTabBtn.title='Mở tab mới';
+  newTabBtn.addEventListener('click',()=>{ logResult(tabManager.openNewTab()); render(); });
+  tabbar.appendChild(newTabBtn);
+
+  /* --- address bar --- */
+  const isIncog=browser.incognitoMode;
+  const canBack= isIncog ? browser.incognitoIndex>0 : (browser.current && browser.current.prev!==null);
+  const canFwd = isIncog ? browser.incognitoIndex<browser.incognitoMemory.length-1 : (browser.current && browser.current.next!==null);
+  document.getElementById('btnBack').disabled=!canBack;
+  document.getElementById('btnFwd').disabled=!canFwd;
+  document.getElementById('btnHome').disabled=isIncog;
+
+  const currentUrl = isIncog ? (browser.incognitoCurrent||'') : (browser.current? browser.current.url : '');
+  document.getElementById('urlInput').placeholder = currentUrl ? currentUrl : 'Nhập URL rồi nhấn Enter hoặc Go…';
+
+  const modeFlags=document.getElementById('modeFlags');
+  modeFlags.innerHTML='';
+  if(isIncog) modeFlags.innerHTML+=`<span class="pill on-incognito">🕶 Incognito</span>`;
+  if(browser.childrenMode) modeFlags.innerHTML+=`<span class="pill on-children">🔒 Children</span>`;
+
+  const headerBadges=document.getElementById('modeBadgesHeader');
+  headerBadges.innerHTML=`<span class="pill">${tabManager.tabs.length} tab</span>` + modeFlags.innerHTML;
+
+  /* --- viewport (fake rendered page) --- */
+  const vp=document.getElementById('viewport');
+  const isHome = currentUrl===browser.homepageUrl;
+  vp.innerHTML=`
+    <div class="page-title"><span class="icon">${isHome?'🏠':'🌐'}</span>${escapeHtml(currentUrl||'(trang trống)')}</div>
+    <div class="page-meta">Tab: ${escapeHtml(tab.name)} ${isIncog?'· chế độ ẩn danh':''} ${browser.childrenMode?'· children mode bật':''}</div>
+    <div class="page-note">${isHome? 'Đây là trang chủ mặc định — không thể xoá khỏi lịch sử.' : 'Trang mô phỏng — nội dung thật không quan trọng, mục đích demo là cấu trúc dữ liệu bên dưới.'}</div>
+  `;
+
+  /* --- DLL / incognito track --- */
+  const dllTrack=document.getElementById('dllTrack');
+  dllTrack.innerHTML='';
+  if(isIncog){
+    dllTrack.parentElement.querySelector('h3').textContent='Bộ nhớ Incognito (list tạm)';
+    if(browser.incognitoMemory.length===0){
+      dllTrack.innerHTML='<div class="empty-hint">Chưa visit trang nào trong incognito</div>';
+    }else{
+      browser.incognitoMemory.forEach((u,i)=>{
+        if(i>0) dllTrack.innerHTML+='<span class="arrow">→</span>';
+        const cls='node'+(i===browser.incognitoIndex?' current':'')+(u===browser.homepageUrl?' home':'');
+        dllTrack.innerHTML+=`<div class="${cls}">${escapeHtml(u)}</div>`;
+      });
+    }
+  }else{
+    dllTrack.parentElement.querySelector('h3').textContent='Lịch sử duyệt — Doubly Linked List';
+    let cur=browser.dll.head; let first=true;
+    if(browser.dll.isEmpty()){
+      dllTrack.innerHTML='<div class="empty-hint">Lịch sử trống</div>';
+    }
+    while(cur){
+      if(!first) dllTrack.innerHTML+='<span class="arrow">⇄</span>';
+      first=false;
+      const cls='node'+(cur===browser.current?' current':'')+(cur.url===browser.homepageUrl?' home':'');
+      dllTrack.innerHTML+=`<div class="${cls}">${escapeHtml(cur.url)}</div>`;
+      cur=cur.next;
+    }
+  }
+
+  /* --- LRU track --- */
+  const lruTrack=document.getElementById('lruTrack');
+  lruTrack.innerHTML='';
+  let lcur=browser.cache.head; let firstL=true;
+  if(browser.cache.isEmpty()){
+    lruTrack.innerHTML='<div class="empty-hint">Cache trống</div>';
+  }
+  while(lcur){
+    if(!firstL) lruTrack.innerHTML+='<span class="arrow">→</span>';
+    firstL=false;
+    lruTrack.innerHTML+=`<div class="lru-node${lcur===browser.cache.head?' mru':''}">${escapeHtml(lcur.url)}</div>`;
+    lcur=lcur.next;
+  }
+
+  /* --- stack track --- */
+  const stackTrack=document.getElementById('stackTrack');
+  stackTrack.innerHTML='';
+  if(browser.stack.isEmpty()){
+    stackTrack.innerHTML='<div class="empty-hint">Chưa có trang nào bị xoá</div>';
+  }else{
+    browser.stack.items.forEach((u,i)=>{
+      const isTop=i===browser.stack.items.length-1;
+      stackTrack.innerHTML+=`<div class="stack-node${isTop?' top':''}">${escapeHtml(u)}${isTop?' ← top':''}</div>`;
+    });
+  }
+  document.getElementById('btnReopen').disabled = isIncog || browser.stack.isEmpty();
+
+  /* --- tabs list panel --- */
+  const tabsList=document.getElementById('tabsList');
+  tabsList.innerHTML='';
+  tabManager.tabs.forEach((t,i)=>{
+    const row=document.createElement('div');
+    row.className='row'+(i===tabManager.currentTabIndex?' active':'');
+    row.innerHTML=`<span>${escapeHtml(t.name)}${t.browser.incognitoMode?' 🕶':''}</span><span class="x" data-i="${i}">×</span>`;
+    row.addEventListener('click',(e)=>{
+      if(e.target.classList.contains('x')) return;
+      logResult(tabManager.switchTab(i+1)); render();
+    });
+    row.querySelector('.x').addEventListener('click',(e)=>{
+      e.stopPropagation();
+      logResult(tabManager.closeTab(i+1)); render();
+    });
+    tabsList.appendChild(row);
+  });
+  document.getElementById('tabsCountSub').textContent=`${tabManager.tabs.length} tab đang mở`;
+
+  /* --- incognito / children buttons --- */
+  const btnIncog=document.getElementById('btnIncognito');
+  btnIncog.textContent = browser.incognitoMode ? '🕶 Tắt Incognito Mode' : 'Bật Incognito Mode';
+  btnIncog.className='btn block'+(browser.incognitoMode?' active-state':'');
+  btnIncog.disabled = browser.childrenMode && !browser.incognitoMode;
+
+  const btnChildren=document.getElementById('btnChildren');
+  btnChildren.style.display = browser.childrenMode ? 'none' : 'block';
+  btnChildren.disabled = browser.incognitoMode;
+
+  document.getElementById('childrenManage').style.display = browser.childrenMode ? 'block' : 'none';
+
+  const blockedList=document.getElementById('blockedList');
+  blockedList.innerHTML='';
+  browser.blockedList.forEach((u,i)=>{
+    const row=document.createElement('div');
+    row.className='row';
+    row.innerHTML=`<span>${i+1}. ${escapeHtml(u)}</span><span class="x" data-i="${i}">×</span>`;
+    row.querySelector('.x').addEventListener('click',()=>{
+      logResult(browser.removeBlockedWebsite(i+1)); render();
+    });
+    blockedList.appendChild(row);
+  });
+
+  /* --- global history --- */
+  const gh=document.getElementById('globalHistory');
+  gh.innerHTML='';
+  if(tabManager.allVisitHistory.length===0){
+    gh.innerHTML='<div class="empty-hint">Chưa có trang nào được visit</div>';
+  }else{
+    tabManager.allVisitHistory.slice(0,30).forEach((entry,i)=>{
+      gh.innerHTML+=`<div class="row">${i+1}. ${escapeHtml(entry)}</div>`;
+    });
+  }
+}
+
+/* ---------- events ---------- */
+document.getElementById('btnBack').addEventListener('click',()=>{
+  logResult(tabManager.getCurrentBrowser().back()); render();
+});
+document.getElementById('btnFwd').addEventListener('click',()=>{
+  logResult(tabManager.getCurrentBrowser().forward()); render();
+});
+document.getElementById('btnHome').addEventListener('click',()=>{
+  logResult(tabManager.goHomepageCurrentTab()); render();
+});
+function doVisit(){
+  const input=document.getElementById('urlInput');
+  const url=input.value.trim();
+  if(!url) return;
+  logResult(tabManager.visitCurrentTab(url));
+  input.value='';
+  render();
+}
+document.getElementById('btnVisit').addEventListener('click',doVisit);
+document.getElementById('urlInput').addEventListener('keydown',(e)=>{ if(e.key==='Enter') doVisit(); });
+
+document.getElementById('btnDeletePos').addEventListener('click',()=>{
+  const status=document.getElementById('deleteStatus');
+  const pos=parseInt(document.getElementById('deletePos').value,10);
+  if(isNaN(pos)){
+    log('Vị trí không hợp lệ','error');
+    status.textContent='Vui lòng nhập một số hợp lệ';
+    status.className='inline-status error';
+    return;
+  }
+  const result=tabManager.getCurrentBrowser().deletePage(pos);
+  logResult(result);
+  status.textContent=result;
+  status.className='inline-status '+classifyMessage(result);
+  render();
+});
+document.getElementById('btnDeleteAll').addEventListener('click',()=>{
+  tabManager.getCurrentBrowser().deleteAll();
+  logResult('All browser history deleted');
+  render();
+});
+document.getElementById('btnReopen').addEventListener('click',()=>{
+  logResult(tabManager.getCurrentBrowser().reopen()); render();
+});
+document.getElementById('btnNewTab').addEventListener('click',()=>{
+  logResult(tabManager.openNewTab()); render();
+});
+document.getElementById('btnIncognito').addEventListener('click',()=>{
+  logResult(tabManager.getCurrentBrowser().toggleIncognitoMode()); render();
+});
+document.getElementById('btnChildren').addEventListener('click',()=>{
+  logResult(tabManager.getCurrentBrowser().turnOnChildrenMode()); render();
+});
+document.getElementById('btnTurnOffChildren').addEventListener('click',()=>{
+  const pass=document.getElementById('offPass').value;
+  logResult(tabManager.getCurrentBrowser().turnOffChildrenMode(pass));
+  document.getElementById('offPass').value='';
+  render();
+});
+document.getElementById('btnAddBlocked').addEventListener('click',()=>{
+  const input=document.getElementById('blockedUrl');
+  if(!input.value.trim()) return;
+  logResult(tabManager.getCurrentBrowser().addBlockedWebsite(input.value.trim()));
+  input.value='';
+  render();
+});
+document.getElementById('btnChangePass').addEventListener('click',()=>{
+  const oldP=document.getElementById('oldPass').value;
+  const newP=document.getElementById('newPass').value;
+  logResult(tabManager.getCurrentBrowser().changeChildrenPassword(oldP,newP));
+  document.getElementById('oldPass').value='';
+  document.getElementById('newPass').value='';
+  render();
+});
+
+/* initial render */
+log('Chương trình khởi động — mỗi tab tự tạo BrowserHistory riêng, homepage được visit tự động','info');
+render();
+</script>
+</body>
+</html>
